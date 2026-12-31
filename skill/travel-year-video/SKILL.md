@@ -19,8 +19,8 @@ Run `python3 scripts/make.py check --dir WORK`. If it prints `MAP_BLOCKED`, the 
 
 Ask together, with the question tool if there is one. Skip whatever they already said.
 
-1. Which year? (default: the latest full or current year)
-2. How long? 30 seconds (Status, quick Reel) or 60 seconds (more trips get their own title)
+1. Which year, or their complete history in one video? (default: the latest full or current year)
+2. How long? 30 seconds (Status, quick Reel) or 60 seconds (more trips get their own title). A complete history usually needs 90 to 150 seconds; warn that some apps cut long videos
 3. A name or handle on screen, or none?
 4. Which city name should stand for home? Explain that the exact home is never shown.
 
@@ -31,6 +31,8 @@ Also settle silently: time zone (from the person's locale), km or miles, °C or 
 ```bash
 python3 scripts/make.py analyze FILE --year 2026 --tz Asia/Kolkata --dir WORK
 ```
+
+For the complete history, use `--all` in place of `--year 2026`. Dates then show their year, the timeline at the top shows years, and `length` in the config should go up to suit.
 
 This writes `WORK/config.json`, which controls everything (all fields: `references/config.md`).
 
@@ -47,6 +49,7 @@ Samples are drawn from the person's own trips. Make each set, look at the pictur
 ```bash
 python3 scripts/make.py samples openings --dir WORK
 python3 scripts/make.py samples looks    --dir WORK
+python3 scripts/make.py samples prints   --dir WORK   # only if they like print dots: seven colour sets
 python3 scripts/make.py samples weather  --dir WORK
 python3 scripts/make.py samples endings  --dir WORK
 ```
@@ -54,12 +57,12 @@ python3 scripts/make.py samples endings  --dir WORK
 | Section | Choices | Field |
 |---|---|---|
 | Opening | action words, Earth as the zero, map inside the numbers, route draws the year, departure board, simple title | `opening.style`: words, globe, numbers, route, board, title |
-| Map look | satellite, neon night, vintage paper | `look`: satellite, neon, vintage |
+| Map look | satellite, neon night, vintage paper, black and white, sunset, monsoon, blueprint, clean white, print dots, route map, heatmap, satellite flyover | `look`: satellite, neon, vintage, noir, sunset, monsoon, blueprint, clean, print, trail, heat, flyover |
 | Weather | in the distance line, card at the top, on the place labels, none | `weather`: line, card, pins, off |
 | Ending | year wheel with flags, globe, one number at a time, travel pass, trip by trip | `ending.style`: wheel, globe, beats, ticket, bars |
 | Sound | light, full (adds a note at each place), off | `sounds`: light, full, off |
 
-Recommend one combination and say why. Offer opening words too: DRIVE, RIDE, FLY, CLIMB, SAIL and REPEAT each act out their meaning; any other word slams in. Three to five words work best. Ask for the two ending lines, and suggest a few built from their real totals.
+Recommend one combination and say why. `heat` suits people who repeat the same road often, because it glows brighter each time. The fine dots of `print` can blur after an app compresses the video. The `trail` look needs `raw.githubusercontent.com`; its roads are main roads only and may sit slightly beside the route. Offer opening words too: DRIVE, RIDE, FLY, CLIMB, SAIL and REPEAT each act out their meaning; any other word slams in. Three to five words work best. Ask for the two ending lines, and suggest a few built from their real totals.
 
 If someone wants it quick, skip the samples and use the defaults (words, satellite, line, wheel, light).
 
@@ -68,7 +71,7 @@ If someone wants it quick, skip the samples and use the defaults (words, satelli
 ```bash
 python3 scripts/make.py plan    --dir WORK   # seconds: timing and which trips lost their title
 python3 scripts/make.py still   --dir WORK   # contact sheet; look at it before rendering
-python3 scripts/make.py preview --dir WORK   # low resolution, with sound
+python3 scripts/make.py preview --dir WORK   # low resolution, with sound unless sounds is off
 ```
 
 Look at `sheet.jpg` for clipped names, a wrong country or an empty stretch, and fix `config.json` first. Send `preview.mp4` and say it is low resolution. You cannot hear sound, so ask them to listen.

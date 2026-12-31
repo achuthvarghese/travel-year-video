@@ -2,8 +2,9 @@
 """Travel year video.
   make.py check                                   is everything reachable?
   make.py analyze FILE --year Y --tz Area/City    find trips -> config.json
+  make.py analyze FILE --all --tz Area/City       the complete history in one video
   make.py plan                                    what the video will contain, no drawing
-  make.py samples openings|looks|weather|endings  every choice side by side, from this person's own trips
+  make.py samples openings|looks|prints|weather|endings  every choice side by side, from this person's own trips
   make.py still                                   contact sheet of the whole video
   make.py preview                                 540x960 video
   make.py final                                   1080x1920 video (only after the person confirms)
@@ -16,18 +17,18 @@ def deps():
     miss=[p for m,p in(("numpy","numpy"),("cv2","opencv-python-headless"),("scipy","scipy"),("cairocffi","cairocffi"),("cairosvg","cairosvg"),("reverse_geocoder","reverse_geocoder")) if u.find_spec(m) is None]
     if miss: subprocess.run([sys.executable,"-m","pip","install","-q","--break-system-packages",*miss],check=True)
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("cmd",choices="check analyze plan samples still preview final cover _part".split());p.add_argument("file",nargs="?");p.add_argument("--year",type=int);p.add_argument("--tz");p.add_argument("--dir",default="travel-video");p.add_argument("--away",type=float,default=60);p.add_argument("--range");p.add_argument("--sc",type=float);a=p.parse_args();deps()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("cmd",choices="check analyze plan samples still preview final cover _part".split());p.add_argument("file",nargs="?");p.add_argument("--year",type=int);p.add_argument("--tz");p.add_argument("--dir",default="travel-video");p.add_argument("--away",type=float,default=60);p.add_argument("--all",action="store_true",help="complete history instead of one year");p.add_argument("--range");p.add_argument("--sc",type=float);a=p.parse_args();deps()
     d=os.path.abspath(a.dir);cache=d+"/cache";os.makedirs(cache+"/tiles",exist_ok=True);os.makedirs(cache+"/layers",exist_ok=True);cp=d+"/config.json"
     import draw,maps,weather
     if a.cmd=="check":
         draw.ensure_assets(cache);ok=True
         try: ok=maps.tile(cache,"bm",3,5,3) is not None;print("map imagery:","ok" if ok else "FAILED")
         except maps.Blocked as e: print(e)
-        _,m=weather.fetch(cache,[(51.5,-0.1)],2025,"2025-12-31");print("weather:",m or "ok");print("flags:","ok" if draw.countries(cache) else "missing (codes will be shown)");return
+        _,m=weather.fetch(cache,[(51.5,-0.1)],"2025-01-01","2025-12-31");print("weather:",m or "ok");print("flags:","ok" if draw.countries(cache) else "missing (codes will be shown)");return
     if a.cmd=="analyze":
         import core
-        if not a.year or not a.tz: sys.exit("analyze needs --year and --tz")
-        draw.ensure_assets(cache);c=core.analyze(a.file,a.year,a.tz,a.away,draw.countries(cache),cache);json.dump(c,open(cp,"w"),indent=1,ensure_ascii=False);S=c["stats"];print(f"wrote {cp}\nhome: "+" and ".join(f"{b['name']} ({b['nights']} nights)" for b in c["bases"])+f"\ntotals: {S['km']:,} km, {S['places']} places, countries {S['countries']}, layover only {S['layover_only']}, {S['third']}\ndata: {c['about']}")
+        if not a.tz or not(a.year or a.all): sys.exit("analyze needs --tz, and --year or --all")
+        draw.ensure_assets(cache);c=core.analyze(a.file,a.year,a.tz,a.away,draw.countries(cache),cache,a.all);json.dump(c,open(cp,"w"),indent=1,ensure_ascii=False);S=c["stats"];print(f"wrote {cp}\nhome: "+" and ".join(f"{b['name']} ({b['nights']} nights)" for b in c["bases"])+f"\ntotals: {S['km']:,} km, {S['places']} places, countries {S['countries']}, layover only {S['layover_only']}, {S['third']}\ndata: {c['about']}")
         for t in c["trips"]:
             print(f"#{t['id']} {t['title']} | {t['start']} to {t['end']} | {t['far_km']} km away")
             for o in t["stops"]: print(f"     {o['date']} {o['name']}, {o['area']}, {o['cc']} ({o['lat']}, {o['lon']}) {o['hours']}h"+(" LAYOVER" if o["layover"] else ""))
@@ -49,7 +50,7 @@ def main():
         q.stdin.close();assert q.wait()==0;os.rename(out+".tmp.mp4",out);return
     import cv2,numpy as np
     if a.cmd=="still":
-        X=[int(x) for x in np.linspace(3,tot-2,50)];o=[cv2.resize(fr(i),(180,320),interpolation=cv2.INTER_AREA) for i in X];cv2.imwrite(d+"/sheet.jpg",np.vstack([np.hstack(o[k:k+10]) for k in range(0,50,10)]));print("wrote",d+"/sheet.jpg");return
+        N_=50 if tot<2000 else 120;X=[int(x) for x in np.linspace(3,tot-2,N_)];o=[cv2.resize(fr(i),(180,320),interpolation=cv2.INTER_AREA) for i in X];cv2.imwrite(d+"/sheet.jpg",np.vstack([np.hstack(o[k:k+10]) for k in range(0,N_,10)]));print("wrote",d+"/sheet.jpg");return
     if a.cmd=="samples": import samples;samples.make(v,a.file or "openings",d);return
     if a.cmd=="cover": import cover;cover.make(v,d);return
     t=time.time();n=max(1,min(4,os.cpu_count() or 2));e=[round(tot*k/n) for k in range(n+1)];fs=[f"{d}/part{k}.mp4" for k in range(n)];ps=[subprocess.Popen([sys.executable,os.path.abspath(__file__),"_part","--dir",d,"--sc",str(sc),"--range",f"{e[k]},{e[k+1]},{fs[k]}"],stdout=subprocess.DEVNULL) for k in range(n)];import sound;au=sound.track(v,op,J,tot/30,d+"/sound.wav")

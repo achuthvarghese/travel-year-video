@@ -107,6 +107,7 @@ class Borders:
                 x,y=r[:,0],r[:,1];x2,y2=np.roll(x,-1),np.roll(y,-1);m=(y>la)!=(y2>la)
                 if (np.sum(lo<(x2-x)[m]*(la-y[m])/(y2-y)[m]+x[m])%2): return c
         return default
+def day_(t,Z): return datetime.fromtimestamp(t,Z).replace(hour=0,minute=0,second=0,microsecond=0)
 def clusters(P,W,r):
     c=[]
     for p,w in zip(P,W):
@@ -116,10 +117,13 @@ def clusters(P,W,r):
         else: c.append([tuple(p),w])
     return sorted(c,key=lambda q:-q[1])
 
-def analyze(path,year,tz,away=60,country_names=None,cache=None):
+def analyze(path,year,tz,away=60,country_names=None,cache=None,whole=False):
+    """one year, or the complete history when whole=True"""
     BD=Borders(cache or "");Z=ZoneInfo(tz);A=clean(load(path))
     if not len(A): raise SystemExit("NO_LOCATION_DATA: this file holds no places or routes. See references/getting-the-file.md")
+    if whole: year=year or 2000   # replaced below by the last year in the file
     y0=datetime(year,1,1,tzinfo=Z).timestamp();y1=datetime(year+1,1,1,tzinfo=Z).timestamp()
+    if whole: a_,b_=day_(A[0,0],Z),day_(A[-1,0],Z);y0,y1=a_.timestamp(),(b_+timedelta(days=1)).timestamp();year=b_.year;first=a_.year
     years=collections.Counter(datetime.fromtimestamp(t,Z).year for t in A[:,0]);T=A[(A[:,0]>=y0)&(A[:,0]<y1)]
     if len(T)<50: raise SystemExit(f"NOT_ENOUGH_DATA for {year}. Points per year in this file: {dict(years)}")
     day=lambda t:datetime.fromtimestamp(t,Z)
@@ -186,8 +190,8 @@ def analyze(path,year,tz,away=60,country_names=None,cache=None):
             if out and (out[-1]["name"]==tidy(g["name"]) or any(d1((o["lat"],o["lon"]),x[0])<12 for o in out)): continue
             noon=x[1] if hrs<8 else x[1]
             out.append(dict(name=tidy(g["name"]),area=g["admin1"],cc=BD.cc(x[0][0],x[0][1],g["cc"]),lat=round(float(x[0][0]),4),lon=round(float(x[0][1]),4),date=day(noon).strftime("%Y-%m-%d"),t=x[1],hours=round(hrs,1),layover=bool(fl and hrs<10),show=True))
-        if len(out)>12:
-            keep=sorted(out,key=lambda o:-min(o["hours"],14))[:12]
+        if len(out)>(18 if whole else 12):
+            keep=sorted(out,key=lambda o:-min(o["hours"],14))[:18 if whole else 12]
             for o in out:o["show"]=o in keep
         ccs=[c for c in dict.fromkeys(o["cc"] for o in out if not o["layover"])];home={b["cc"] for b in bases};fo=[c for c in ccs if c not in home]
         if fo: title=" + ".join(cn.get(c,c) for c in fo) if len(fo)<3 else f"{len(fo)} countries"
@@ -206,12 +210,13 @@ def analyze(path,year,tz,away=60,country_names=None,cache=None):
     lay_all=[f["to_cc"] for t in trips for f in t["flights"]]
     cc=list(dict.fromkeys([b["cc"] for b in bases]+[o["cc"] for t in trips for o in t["stops"] if not o["layover"]]))
     lay=[c for c in dict.fromkeys([o["cc"] for t in trips for o in t["stops"]]+lay_all) if c not in cc]
-    days={day(t).date() for t in T[:,0]};last=day(T[-1,0]);miss=(last.date()-datetime(year,1,1).date()).days+1-len(days)
+    days={day(t).date() for t in T[:,0]};last=day(T[-1,0]);miss=(last.date()-day(y0).date()).days+1-len(days)
     away_days=sum(max(1,round((t["t1"]-t["t0"])/86400)) for t in trips);bigs=sum((t["t1"]-t["t0"])>5*86400 for t in trips)
     third=dict(value=len(runs),label=f"{bases[0]['name']}–{bases[1]['name']} trips") if len(bases)>1 and len(runs)>5 else dict(value=int(away_days),label="Days away")
     names=[o["name"].upper() for t in sorted(trips,key=lambda t:-t["far_km"]) for o in t["stops"] if o["show"]]
-    return dict(file=os.path.abspath(path),year=year,tz=tz,length=30,units="km",temperature="C",accent="#FFBD2E",
-        opening=dict(style="words",words=["Drive","Fly","Explore","Repeat"],line1=str(year),line2="In motion",board=[n for n in dict.fromkeys(names) if len(n)<=9][:12]),
+    label=f"{first}–{year}" if whole and first!=year else str(year)
+    return dict(file=os.path.abspath(path),year=year,**(dict(range=[y0,y1]) if whole else {}),tz=tz,length=30,units="km",temperature="C",accent="#FFBD2E",
+        opening=dict(style="words",words=["Drive","Fly","Explore","Repeat"],line1=label,line2="In motion",board=[n for n in dict.fromkeys(names) if len(n)<=9][:12]),
         ending=dict(style="wheel",line1=f"{len(trips)} trips.",line2=f"{bigs} big escapes." if bigs>1 else "One big year."),
         look="satellite",sounds="light",weather="line",hide_km=3.5,away_km=away,hide=z2,bases=bases,runs=runs,trips=trips,
         stats=dict(km=int(round(km,-2)),places=places,countries=cc,layover_only=lay,third=third),

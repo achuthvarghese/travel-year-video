@@ -18,12 +18,12 @@ def bf(cfg): return 10 if cfg["length"]<45 else 12
 class Words:
     def __init__(s,v): s.v=v;s.w=words(v.c);s.B=bf(v.c);s.n=plan(v.c)[0];s.S=len(s.w)*s.B
     def frame(s,i):
-        v=s.v;GD=v.ac;lum=.3*GD[0]+.59*GD[1]+.11*GD[2];on=DK if lum>.45 else OW
+        v=s.v;DK,OW=v.tones;GD=v.pop;lum=.3*GD[0]+.59*GD[1]+.11*GD[2];on=DK if lum>.45 else OW
         if i<s.S:
             j=i//s.B;t=(i-j*s.B)/s.B;tt=i/30;w_=s.w[j];kd=kind(w_);bg,fg=((DK,GD),(GD,on),(OW,DK),(DK,OW))[j%4]
             if kd=="repeat": bg,fg=GD,on
             K=Cv(flat(bg,v.sc),v.sc);c=K.c;sz=min(fitsz(c,w_,900 if kd=="ride" else 960),760);w=chars(c,w_,sz);X0=540-sum(w)/2;X=X0;h=capH(c,sz);base=960+h/2;c.set_source_rgba(*fg,1);getattr(s,"_"+kd)(c,w_,w,X0,base,h,sz,t,tt,fg,GD);return K.done()
-        t=(i-s.S)/30;T1=25/30;im=flat(DK,v.sc) if t<T1-.001 else v.frame(47+i-s.S-25);K=Cv(im,v.sc);split(K.c,v.c["opening"]["line1"].upper(),v.c["opening"]["line2"].upper(),GD,t,ei((t-T1)/.45)*1900 if t>T1 else 0);return K.done()
+        t=(i-s.S)/30;T1=25/30;im=flat(DK,v.sc) if t<T1-.001 else v.frame(47+i-s.S-25);K=Cv(im,v.sc);split(K.c,v.c["opening"]["line1"].upper(),v.c["opening"]["line2"].upper(),GD,t,ei((t-T1)/.45)*1900 if t>T1 else 0,DK,OW);return K.done()
     def _put(s,c,w_,X,y,sz,fg): c.select_font_face("Anton",0,0);c.set_font_size(sz);c.set_source_rgba(*fg,1);c.move_to(X,y);c.show_text(w_);c.new_path()
     def _drive(s,c,w_,w,X,y,h,sz,t,tt,fg,GD):
         q=eo((t+.12)/.55);dx=-1500*(1-q)+60*max(0,t-.45);sk=.55*(1-q)
@@ -60,7 +60,7 @@ class Words:
         z=1+1.6*(1-eo((t+.06)/.32))+.05*t;r=.10*(1-eo(t/.4));sh=10*max(0,1-abs(t-.36)/.10);c.save();c.translate(540+sh*math.sin(tt*190),960);c.rotate(r);c.scale(z,z);s._put(c,w_,-sum(w)/2,h/2,sz,fg);c.restore();q=eo((t-.32)/.4)
         if q>0:
             for d in(-1,1): line(c,[(540,960+d*(h/2+70)),(540-d*430*q,960+d*(h/2+70))],(*(GD if GD!=fg else fg),1),14);line(c,[(540,960+d*(h/2+70)),(540+d*430*q,960+d*(h/2+70))],(*(GD if GD!=fg else fg),1),14)
-def split(c,a,b,GD,t,op):
+def split(c,a,b,GD,t,op,DK=DK,OW=OW):
     s1=min(fitsz(c,a,980),560);h1=capH(c,s1);s2=min(fitsz(c,b,980),420) if b else 10;h2=capH(c,s2) if b else 0;g=46 if b else 0;top=960-(h1+g+h2)/2;y1=top+h1;y2=y1+g+h2;cut=y1+g/2
     for hf in(0,1):
         c.save();c.rectangle(0,-3000 if hf==0 else cut+op,W,cut+3000-op if hf==0 else 4000);c.clip();c.translate(0,-op if hf==0 else op);c.set_source_rgba(*DK,1);c.rectangle(0,0,W,H);c.fill();c.set_line_width(4);y=top-46;L=[]
@@ -88,7 +88,7 @@ class Board:
     ch=lambda s,q,r,k:s.bs[q][r].ljust(s.CL)[k]
     def flips(s): return [(s.ST[q]+.028*k+.035*r+.055*(m+.5),k,r,m==4) for r in range(s.RW) for k in range(s.CL) for q in range(3) if s.ch(q,r,k)!=s.ch(q+1,r,k) for m in range(5)]
     def frame(s,i):
-        v=s.v;t=i/30;op=(i-68)/30;GD=v.ac;K=Cv(flat((.035,.037,.045),v.sc) if op<0 else v.frame(40+i-68),v.sc);c=K.c;cw,hh,gx,gy=104,150,10,22;x0=540-(s.CL*(cw+gx)-gx)/2;y0=960-(s.RW*(hh+gy)-gy)/2
+        v=s.v;t=i/30;op=(i-68)/30;GD=v.pop;K=Cv(flat((.035,.037,.045),v.sc) if op<0 else v.frame(40+i-68),v.sc);c=K.c;cw,hh,gx,gy=104,150,10,22;x0=540-(s.CL*(cw+gx)-gx)/2;y0=960-(s.RW*(hh+gy)-gy)/2
         if op<.02: text(c,"DEPARTURES",x0,y0-60,60,(*GD,1),"Inter Display",al=0,sp=4);text(c,str(v.c["year"]),x0+s.CL*(cw+gx)-gx,y0-60,60,(1,1,1,.55),"Inter Display",al=1)
         for r in range(s.RW):
             for k in range(s.CL):
@@ -145,7 +145,7 @@ class Globe:
     def __init__(s,v): s.v=v
     def frame(s,i):
         import cv2
-        v=s.v;t=i/30;sc=v.sc;GD=v.ac;fg=DK if .3*GD[0]+.59*GD[1]+.11*GD[2]>.45 else OW;Y=str(v.c["year"]);z0=Y.index("0") if "0" in Y else 1;T1=1.6;cy,sz=880,400;b=v.c["bases"][0]
+        v=s.v;t=i/30;sc=v.sc;GD=v.pop;fg=DK if .3*GD[0]+.59*GD[1]+.11*GD[2]>.45 else OW;Y=str(v.c["year"]);z0=Y.index("0") if "0" in Y else 1;T1=1.6;cy,sz=880,400;b=v.c["bases"][0]
         z=1 if t<T1 else math.exp(2.62*ei((t-T1)/.75));K=Cv(flat(GD,sc),sc);c=K.c;h=capH(c,sz);R0=h/2*1.03;wd=chars(c,Y,sz);wd[z0]=2*R0;tot=sum(wd)+66;x=540-tot/2;pos=[]
         for k in range(4): pos.append(x);x+=wd[k]+22
         gx,gy=pos[z0]+R0,cy-h/2;mv=eo((t-T1)/.6) if t>T1 else 0;fx,fy=gx+(540-gx)*mv,gy+(H*.56-gy)*mv
@@ -181,7 +181,7 @@ class Route:
     def __init__(s,v):
         s.v=v;s.D=[_digit(d,x,640,195,400) for d,x in zip(str(v.c["year"]),(78,321,564,807))];nm=[o[0] for g in v.G if g["k"]=="trip" for o in g["lb"][:1]];nm=[x for x in dict.fromkeys(nm) if len(x)<13];s.nm=([v.c["bases"][0]["name"]]+[x for x in nm if x!=v.c["bases"][0]["name"]]+["Home"]*4)[:4]
     def frame(s,i):
-        v=s.v;t=i/30;T1=2.0;GD=v.ac;D=s.D;m=min(t,T1);im=v.look(View(*v.home,max(.075,2*v.hw)*(1-.10*m),-math.radians(-10+4*m),44,cy=.52).bg(v.sc,v.L),44,.60) if i<60 else v.frame(47+i-60);K=Cv(im,v.sc);c=K.c;z=math.exp(2.3*ei((t-T1)/.5)) if t>T1 else 1;hx,hy=D[3][-1];c.push_group();c.translate(hx+(540-hx)*(1-1/z),hy+(1000-hy)*(1-1/z));c.scale(z,z);c.translate(-hx,-hy);G=[];u=0
+        v=s.v;t=i/30;T1=2.0;GD=v.pop;D=s.D;m=min(t,T1);im=v.look(View(*v.home,max(.075,2*v.hw)*(1-.10*m),-math.radians(-10+4*m),44,cy=.52).bg(v.sc,v.L),44,.60) if i<60 else v.frame(47+i-60);K=Cv(im,v.sc);c=K.c;z=math.exp(2.3*ei((t-T1)/.5)) if t>T1 else 1;hx,hy=D[3][-1];c.push_group();c.translate(hx+(540-hx)*(1-1/z),hy+(1000-hy)*(1-1/z));c.scale(z,z);c.translate(-hx,-hy);G=[];u=0
         for k in range(4):
             G.append((1,D[k],u,u+.34));u+=.34
             if k<3: a,b=D[k][-1],D[k+1][0];q=np.linspace(0,1,40)[:,None];G.append((0,a+(b-a)*q-np.array([0,150])*4*q*(1-q),u,u+.09));u+=.09

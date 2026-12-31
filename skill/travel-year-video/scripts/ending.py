@@ -32,17 +32,23 @@ def flags_row(s,c,t,y,names=True):
             if len(rows)==1 and names: nm=getattr(s,"names",{}).get(k,k);text(c,nm,X,yy+78,min(29,fitsz(c,nm,st*.92,"Inter")),(1,1,1,b))
 def days(s):
     if not hasattr(s,"_kd"):
-        n=int(round((s.y1-s.y0)/86400));s._kd=np.array([max(0,s.km(s.y0+86400*(d+1))-s.km(s.y0+86400*d)) for d in range(n)]);f=lambda q:s.km(q["t1"])-s.km(q["t0"]);s._big=[((q["t0"]-s.y0)/86400,(q["t1"]-s.y0)/86400,q["title"].upper()) for q in sorted([q for q in s.c["trips"] if q["show"]!=False],key=lambda q:-f(q))[:2] if f(q)>.04*s.c["stats"]["km"]]
+        n=int(round((s.y1-s.y0)/86400));s._kd=np.array([max(0,s.km(s.y0+86400*(d+1))-s.km(s.y0+86400*d)) for d in range(n)]);f=lambda q:s.km(q["t1"])-s.km(q["t0"]);s._big=[((q["t0"]-s.y0)/86400,(q["t1"]-s.y0)/86400,(q.get("short") or q["title"]).upper()) for q in sorted([q for q in s.c["trips"] if q["show"]!=False],key=lambda q:-f(q))[:4 if s.multi else 2] if f(q)>.04*s.c["stats"]["km"]]
     return s._kd,s._big
 def wheel(s,t):
-    K=Cv(backdrop(s),s.sc);c=K.c;kd,big=days(s);n=len(kd);g_=soft(s);cx,cy,r0=540,800,262;f=eo(t/2.6);D=stats(s);last=(s.T[-1,0]-s.y0)/86400;heads(s,c,t)
+    K=Cv(backdrop(s),s.sc);c=K.c;kd,big=days(s);n=len(kd);g_=soft(s);cx,cy,r0=540,(850 if s.multi else 800),262;f=eo(t/2.6);D=stats(s);last=(s.T[-1,0]-s.y0)/86400;heads(s,c,t)
     for d in range(n):
         p=d/n
         if p>f or d>last: continue
-        a=2*math.pi*p-math.pi/2;g=eo((f-p)*6);L=(6+165*min(1,(kd[d]/5000)**.42))*g if kd[d]>1 else 5;hot=any(x<=d+1 and d<=y for x,y,_ in big);c.set_source_rgba(*((*s.ac,1) if hot else (1,1,1,.62)));c.set_line_width(3.6);c.set_line_cap(C.LINE_CAP_ROUND);c.move_to(cx+r0*math.cos(a),cy+r0*math.sin(a));c.line_to(cx+(r0+L)*math.cos(a),cy+(r0+L)*math.sin(a));c.stroke()
-    for m,l in enumerate(("JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC")): a=2*math.pi*(m+.5)/12-math.pi/2;text(c,l,cx+(r0-32)*math.cos(a),cy+(r0-32)*math.sin(a)+8,21,(1,1,1,.6*ease(t/.5)))
-    for q,(x,y,l) in enumerate(big): a=2*math.pi*((x+y)/2/n)-math.pi/2;c.select_font_face("Anton",0,0);z=min(44,fitsz(c,l,250));c.set_font_size(z);w=c.text_extents(l)[4]+4*len(l);X=min(max(cx+(r0+212)*math.cos(a),w/2+24),W-w/2-24);text(c,l,X,cy+(r0+225)*math.sin(a)+16+(50 if abs(math.cos(a))>.5 else 0),z,(*g_,ease((t-1.2-.5*q)/.3)),"Anton",bold=0,sp=2,sh=.5)
-    k=eo((t-.3)/2.3);z=f"{D['km']*k:,.0f}";text(c,z,cx,cy+28,min(112,fitsz(c,f"{D['km']:,.0f}",400)),(*g_,1),"Anton",bold=0);text(c,D["unit"],cx,cy+74,24,(1,1,1,.85),sp=6);trio(s,c,k,ease((t-1.5)/.4),1375);flags_row(s,c,t-1.9,1512);return K.done()
+        a=2*math.pi*p-math.pi/2;g=eo((f-p)*6);L=(6+165*min(1,(kd[d]/5000)**.42))*g if kd[d]>1 else 5;hot=any(x<=d+1 and d<=y for x,y,_ in big);c.set_source_rgba(*((*s.ac,1) if hot else (1,1,1,.62)));c.set_line_width(3.6 if n<400 else max(1.5,1500/n));c.set_line_cap(C.LINE_CAP_ROUND);c.move_to(cx+r0*math.cos(a),cy+r0*math.sin(a));c.line_to(cx+(r0+L)*math.cos(a),cy+(r0+L)*math.sin(a));c.stroke()
+    if s.multi:
+        from datetime import datetime
+        A=datetime.fromtimestamp(s.y0,s.Z).year;Z_=datetime.fromtimestamp(s.y1-1,s.Z).year;al=ease(t/.5)
+        for yr in range(A,Z_+1):
+            p,q=[(max(s.y0,min(s.y1,datetime(z,1,1,tzinfo=s.Z).timestamp()))-s.y0)/(s.y1-s.y0) for z in(yr,yr+1)];a=2*math.pi*p-math.pi/2;c.set_source_rgba(1,1,1,.8*al);c.set_line_width(4);c.move_to(cx+(r0-34)*math.cos(a),cy+(r0-34)*math.sin(a));c.line_to(cx+(r0-6)*math.cos(a),cy+(r0-6)*math.sin(a));c.stroke();a=math.pi*(p+q)-math.pi/2;text(c,str(yr),cx+(r0-52)*math.cos(a),cy+(r0-52)*math.sin(a)+10,30,(1,1,1,.8*al))
+    else:
+      for m,l in enumerate(("JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC")): a=2*math.pi*(m+.5)/12-math.pi/2;text(c,l,cx+(r0-32)*math.cos(a),cy+(r0-32)*math.sin(a)+8,21,(1,1,1,.6*ease(t/.5)))
+    for q,(x,y,l) in enumerate(big): a=2*math.pi*((x+y)/2/n)-math.pi/2;c.select_font_face("Anton",0,0);z=min(44,fitsz(c,l,250));c.set_font_size(z);w=c.text_extents(l)[4]+4*len(l);X=min(max(cx+(r0+212)*math.cos(a),w/2+24),W-w/2-24);text(c,l,X,cy+(r0+225)*math.sin(a)+16+(50 if abs(math.cos(a))>.5 and not s.multi else 0),z,(*g_,ease((t-1.2-.5*q)/.3)),"Anton",bold=0,sp=2,sh=.5)
+    k=eo((t-.3)/2.3);z=f"{D['km']*k:,.0f}";text(c,z,cx,cy+28,min(112,fitsz(c,f"{D['km']:,.0f}",330 if s.multi else 400)),(*g_,1),"Anton",bold=0);text(c,D["unit"],cx,cy+74,24,(1,1,1,.85),sp=6);trio(s,c,k,ease((t-1.5)/.4),1375);flags_row(s,c,t-1.9,1512);return K.done()
 def earth(s,t):
     import openings
     b=s.c["bases"][0];Y=np.vstack([g["Q"] for g in s.G if g["k"]=="trip"] or [s.home[None]]);far=(Y.min(0)+Y.max(0))/2;lon=far[0]*360-180;lat=math.degrees(math.atan(math.sinh(math.pi*(1-2*far[1]))));r=eo(t/2.2);rad,cx,cy=430*(.75+.25*r),540,740;im=flat((.024,.035,.063),s.sc);h,w=im.shape[:2];yv,xv=np.mgrid[0:h,0:w].astype(np.float32);d=np.hypot(xv/s.sc-cx,yv/s.sc-cy)/rad;im=np.clip(im+(np.exp(-np.clip(d-1,0,9)*9)*.55)[...,None]*np.array([210,120,45]),0,255).astype(np.uint8);G=globe(s,cx,cy,rad,lat*.8*r+10*(1-r),lon-70*(1-r)-3*t);im=put(im,G);R=G[3];K=Cv(im,s.sc);c=K.c;rn=np.random.default_rng(5)

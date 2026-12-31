@@ -1,9 +1,10 @@
-"""Labelled samples of every choice, drawn from the person's own data: a picture sheet, plus a short silent-free clip for things that move."""
+"""Labelled samples of every choice, drawn from the person's own data: a picture sheet, plus a short clip for things that move."""
 import subprocess,copy,os,cv2,numpy as np
 from draw import *
 import openings,sound
 OPT=dict(openings=[("words","Action words"),("globe","Earth as the zero"),("numbers","Map inside the numbers"),("route","Route draws the year"),("board","Departure board"),("title","Simple title")],
- looks=[("satellite","Satellite"),("neon","Neon night"),("vintage","Vintage paper")],
+ prints=[("print","Green + red"),("print-navy","Navy + orange"),("print-pink","Pink + navy"),("print-marigold","Marigold + maroon"),("print-news","Newspaper + red"),("print-violet","Violet + red"),("print-night","Night + yellow")],
+ looks=[("satellite","Satellite"),("neon","Neon night"),("vintage","Vintage paper"),("noir","Black and white"),("sunset","Sunset"),("monsoon","Monsoon"),("blueprint","Blueprint"),("clean","Clean white"),("print","Print dots"),("trail","Route map"),("heat","Heatmap"),("flyover","Satellite flyover")],
  weather=[("line","In the distance line"),("card","Card at the top"),("pins","On the place labels"),("off","No weather")],
  endings=[("wheel","Year wheel"),("globe","Globe"),("beats","One number at a time"),("ticket","Travel pass"),("bars","Trip by trip")])
 def tag(im,l,n,sc):
@@ -15,11 +16,11 @@ def make(v,what,d):
         u=next((k for k,o in enumerate(big["lb"]) if v.wx.get((o[2],o[3])) and big["ix"][k]>15),None)
         if u is not None: mid=next(i for i in range(int(big["s"]*30),int(big["e"]*30)+1) if v.prog(big,i/30)*(big["n"]-1)>=big["ix"][u]-6 or i>=int(big["e"]*30))
     for k,(st,nm) in enumerate(L):
-        l="ABCDEFG"[k];c=v.c
+        l="ABCDEFGHIJKLMNOP"[k];c=v.c
         if what=="openings":
             c["opening"]["style"]=st;op=openings.make(v);n,J=openings.plan(c);tot=n+48 if n else 100;fr=(lambda i,op=op,n=n,J=J:op.frame(i) if i<n else v.frame(i-n+J)) if n else (lambda i,op=op:op.over(v.frame(i),i));P+=[tag(fr(i).copy(),l,nm,sc) for i in((int(n*.30),int(n*.66)) if n else (30,75))];clips.append((fr,tot,l,nm,op,J))
         elif what=="endings": c["ending"]["style"]=st;import ending;fr=lambda i:ending.draw(v,i);P.append(tag(fr(100).copy(),l,nm,sc));clips.append((fr,112,l,nm,None,0));keepst=st
-        elif what=="looks": v.set_look(st);P.append(tag(v.frame(mid).copy(),l,nm,sc))
+        elif what in("looks","prints"): v.set_look(st);P.append(tag(v.frame(mid).copy(),l,nm,sc))
         else: c["weather"]=st;P.append(tag(v.frame(mid).copy(),l,nm,sc))
     n=len(P);cols=4 if n>4 else n if n<4 else 2;rows=-(-n//cols);P+=[np.zeros_like(P[0])]*(cols*rows-n);sh=np.vstack([np.hstack(P[r*cols:(r+1)*cols]) for r in range(rows)]);sh=cv2.resize(sh,None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA) if cols==4 else sh;cv2.imwrite(f"{d}/samples-{what}.jpg",sh,[1,90]);print("wrote",f"{d}/samples-{what}.jpg")
     if clips:

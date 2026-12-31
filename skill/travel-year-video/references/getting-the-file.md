@@ -16,5 +16,6 @@ Claude's workspace can only reach sites on its allowed list. In claude.ai on the
 
 - `gibs.earthdata.nasa.gov` for the NASA map (required)
 - `archive-api.open-meteo.com` for weather (optional)
+- `raw.githubusercontent.com` for the roads in the `trail` map look (optional)
 
 On a work plan an admin does this. If the change has no effect in the current chat, start a new one. The tool also needs the npm and pip package registries, which are normally allowed.

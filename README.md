@@ -1,19 +1,25 @@
 # Travel year video
 
-Turn a Google Maps Timeline export into an animated travel video: a 3D satellite map, your routes and flights, place names, weather, totals, sound effects and matching covers. Vertical, 30 or 60 seconds, ready for Reels, Shorts or Status.
+Turn a Google Maps Timeline export into an animated travel video: a 3D satellite map, your routes and flights, place names, weather, totals, sound effects and matching covers. One year in 30 or 60 seconds, or your complete history in one longer video. Vertical, ready for Reels, Shorts or Status.
 
 ![Sample frames](docs/sheet.jpg)
 
 [Watch the 30-second sample](docs/sample-video.mp4)
+
+**New: your complete history, with a heatmap that glows brighter on roads you use often**
+
+![Complete history as a heatmap](docs/sheet-full-history.jpg)
+
+[Watch the 2024–2026 sample](docs/sample-full-history.mp4)
 
 *The traveller in every picture here is invented.*
 
 ## Use it with Claude
 
 1. Download `travel-year-video.skill` from this repository and add it to Claude as a skill (Settings, Capabilities, Skills). Menu names can vary by plan.
-2. Allow the map site: Settings, Capabilities, network access, add `gibs.earthdata.nasa.gov`. For weather, also add `archive-api.open-meteo.com`.
+2. Allow the map site: Settings, Capabilities, network access, add `gibs.earthdata.nasa.gov`. For weather, also add `archive-api.open-meteo.com`. For the route map look, also add `raw.githubusercontent.com`.
 3. Export your Timeline from your phone ([steps](skill/travel-year-video/references/getting-the-file.md)).
-4. Start a chat, attach the file and say: **"Make my 2026 travel video."**
+4. Start a chat, attach the file and say: **"Make my 2026 travel video."** or **"Make a video of my complete travel history."**
 
 Claude asks a few questions, lists the trips it found, shows samples to pick from, sends a low-resolution preview, and makes the final when you say yes.
 
@@ -25,9 +31,13 @@ Claude asks a few questions, lists the trips it found, shows samples to pick fro
 
 [See them move](docs/samples-openings.mp4)
 
-**Map looks**
+**Map looks** (12)
 
 ![Looks](docs/samples-looks.jpg)
+
+**Print dots in seven colour sets**
+
+![Print colours](docs/samples-prints.jpg)
 
 **Weather**
 
@@ -43,7 +53,7 @@ Claude asks a few questions, lists the trips it found, shows samples to pick fro
 
 <img src="docs/cover-map.jpg" width="240" alt="Map cover"> <img src="docs/cover-words.jpg" width="240" alt="Words cover">
 
-Also: length, words, title and closing lines, colour, km or miles, °C or °F, sound level, and your name or handle.
+Also: one year or complete history, length, words, title and closing lines, colour, km or miles, °C or °F, sound level, and your name or handle.
 
 ## Use it without Claude
 
@@ -52,8 +62,8 @@ Needs Python 3.10+, Node (npm) and ffmpeg. Python packages install on first run.
 ```bash
 cd skill/travel-year-video/scripts
 python3 make_demo.py lisbon demo.json                       # or use your own export
-python3 make.py analyze demo.json --year 2026 --tz Europe/Lisbon --dir work
-python3 make.py samples openings --dir work                 # looks, weather, endings
+python3 make.py analyze demo.json --year 2026 --tz Europe/Lisbon --dir work    # --all instead of --year for the complete history
+python3 make.py samples openings --dir work                 # looks, prints, weather, endings
 python3 make.py preview --dir work
 python3 make.py final   --dir work
 python3 make.py cover   --dir work
@@ -63,7 +73,7 @@ Edit `work/config.json` between steps ([all settings](skill/travel-year-video/re
 
 ## Privacy
 
-Your Timeline shows where you live. The file is read on the machine that runs the tool and is not uploaded by it. Map tiles for the areas you visited are requested from NASA, and weather is requested for whole years at rounded coordinates, without your travel dates. Points near your home and other places where you spend a lot of time are left out of the video. City names and dates are visible, so think about when you post.
+Your Timeline shows where you live. The file is read on the machine that runs the tool and is not uploaded by it. Map tiles for the areas you visited are requested from NASA, and weather is requested for whole years or half-years at rounded coordinates, without your exact travel dates. Points near your home and other places where you spend a lot of time are left out of the video. City names and dates are visible, so think about when you post.
 
 Never commit your Timeline file, `config.json` or the `cache` folder. The `.gitignore` here blocks the usual names.
 
@@ -71,12 +81,14 @@ Never commit your Timeline file, `config.json` or the `cache` folder. The `.giti
 
 - Temperatures are each town's daily high from a weather model, and can be a few degrees off, especially in mountains.
 - Where the phone recorded nothing, the route is a smooth line, not the exact road.
+- The route map look shows main roads only, drawn for wide maps, so your route can sit slightly beside them.
+- The free weather service has a daily limit. If it is reached, what was downloaded is kept and the rest can be fetched the next day.
 - Names come from the nearest listed town, so check them.
 - On-screen text needs Latin letters.
 
 ## Credits
 
-Map: NASA EOSDIS GIBS (Blue Marble; ASTER GDEM shaded relief). Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Town names: GeoNames (CC BY 4.0). Borders: Natural Earth. Flags: flag-icons (MIT). Fonts: Anton and Inter (OFL). Sounds are generated by the code.
+Map: NASA EOSDIS GIBS (Blue Marble; ASTER GDEM shaded relief). Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Town names: GeoNames (CC BY 4.0). Borders, roads, rivers, lakes and towns: Natural Earth. Flags: flag-icons (MIT). Fonts: Anton and Inter (OFL). Sounds are generated by the code.
 
 ## Licence
 
